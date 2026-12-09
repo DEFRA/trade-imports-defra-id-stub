@@ -1,6 +1,6 @@
 import autoprefixer from 'autoprefixer'
 import cssnano from 'cssnano'
-import cssnanoPresetDefault from 'cssnano-preset-default'
+import cssnanoPresetDefault from 'cssnano/presets/default'
 
 export default {
   plugins: [
@@ -11,9 +11,8 @@ export default {
 
     // Apply CSS optimisations
     cssnano({
-      preset: cssnanoPresetDefault({
-        env: 'stylesheets'
-      })
+      preset: cssnanoPresetDefault,
+      browserslist: { env: 'stylesheets' }
     })
   ]
 }
