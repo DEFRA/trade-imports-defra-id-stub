@@ -153,11 +153,11 @@ function validateSession (request, h) {
 }
 
 function completeAuthentication (request, h, person, organisation) {
-  const { organisationId, sbi, name } = organisation
+  const { organisationId, sbi, name, roles: organisationRoles = ['Agent'] } = organisation
 
   const authRequest = request.yar.get(AUTH_REQUEST)
   const relationships = request.yar.get(RELATIONSHIPS) || []
-  const roles = request.yar.get(ROLES) || []
+  const existingRoles = request.yar.get(ROLES) || []
 
   const relationship = `${organisationId}:${sbi}:${name}:1:External:0`
 
@@ -165,11 +165,8 @@ function completeAuthentication (request, h, person, organisation) {
     relationships.push(relationship)
   }
 
-  const role = `${organisationId}:Agent:3`
-
-  if (!roles.includes(role)) {
-    roles.push(role)
-  }
+  const rolesToAdd = organisationRoles.map(role => `${organisationId}:${role}:3`)
+  const roles = [...new Set([...existingRoles, ...rolesToAdd])]
 
   const { accessCode } = createTokens(person, organisationId, relationships, roles, authRequest)
 

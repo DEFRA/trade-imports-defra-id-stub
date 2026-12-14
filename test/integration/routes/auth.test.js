@@ -595,5 +595,83 @@ describe('auth routes', () => {
       expect(yarSetSpy).toHaveBeenCalledWith(RELATIONSHIPS, ['42:111111111:Selected Org:1:External:0'])
       expect(yarSetSpy).toHaveBeenCalledWith(ROLES, ['42:Agent:3'])
     })
+
+    test('POST should use the organisation roles when provided', async () => {
+      const selectedOrg = {
+        organisationId: 42,
+        sbi: 111111111,
+        name: 'Selected Org',
+        roles: ['Notifier']
+      }
+
+      getSelectedOrganisation.mockResolvedValue(selectedOrg)
+      createTokens.mockReturnValue({ accessCode: 'xyz' })
+
+      await server.inject({
+        method: 'POST',
+        url: organisationsUrl,
+        payload: { sbi: 111111111 }
+      })
+
+      expect(createTokens).toHaveBeenCalledWith(person, 42, ['42:111111111:Selected Org:1:External:0'], ['42:Notifier:3'], authRequest)
+      expect(yarSetSpy).toHaveBeenCalledWith(ROLES, ['42:Notifier:3'])
+    })
+
+    test('POST should add a role for each organisation role', async () => {
+      const selectedOrg = {
+        organisationId: 42,
+        sbi: 111111111,
+        name: 'Selected Org',
+        roles: ['Notifier', 'CompetentAuthority']
+      }
+
+      getSelectedOrganisation.mockResolvedValue(selectedOrg)
+      createTokens.mockReturnValue({ accessCode: 'xyz' })
+
+      await server.inject({
+        method: 'POST',
+        url: organisationsUrl,
+        payload: { sbi: 111111111 }
+      })
+
+      expect(createTokens).toHaveBeenCalledWith(person, 42, ['42:111111111:Selected Org:1:External:0'], ['42:Notifier:3', '42:CompetentAuthority:3'], authRequest)
+      expect(yarSetSpy).toHaveBeenCalledWith(ROLES, ['42:Notifier:3', '42:CompetentAuthority:3'])
+    })
+
+    test('POST should default to the Agent role when the organisation has no roles', async () => {
+      const selectedOrg = {
+        organisationId: 42,
+        sbi: 111111111,
+        name: 'Selected Org'
+      }
+
+      getSelectedOrganisation.mockResolvedValue(selectedOrg)
+      createTokens.mockReturnValue({ accessCode: 'xyz' })
+
+      await server.inject({
+        method: 'POST',
+        url: organisationsUrl,
+        payload: { sbi: 111111111 }
+      })
+
+      expect(createTokens).toHaveBeenCalledWith(person, 42, ['42:111111111:Selected Org:1:External:0'], ['42:Agent:3'], authRequest)
+    })
+
+    test('POST should keep roles from a previously selected organisation', async () => {
+      const selectedOrg = { organisationId: 42, sbi: 111111111, name: 'Selected Org', roles: ['Notifier'] }
+      roles = ['7:Notifier:3']
+
+      getSelectedOrganisation.mockResolvedValue(selectedOrg)
+      createTokens.mockReturnValue({ accessCode: 'xyz' })
+
+      await server.inject({
+        method: 'POST',
+        url: organisationsUrl,
+        payload: { sbi: 111111111 }
+      })
+
+      expect(createTokens).toHaveBeenCalledWith(person, 42, ['42:111111111:Selected Org:1:External:0'], ['7:Notifier:3', '42:Notifier:3'], authRequest)
+      expect(yarSetSpy).toHaveBeenCalledWith(ROLES, ['7:Notifier:3', '42:Notifier:3'])
+    })
   })
 })

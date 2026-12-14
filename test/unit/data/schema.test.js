@@ -111,6 +111,29 @@ describe('data schema ', () => {
     expect(result.error).toBeUndefined()
   })
 
+  test('should pass if a valid schema is provided with organisation roles', () => {
+    const data = {
+      people: [
+        {
+          crn: 1234567890,
+          firstName: 'John',
+          lastName: 'Doe',
+          organisations: [
+            {
+              organisationId: '1234567',
+              sbi: 123456789,
+              name: 'Farms Inc.',
+              roles: ['Notifier', 'CompetentAuthority']
+            }
+          ]
+        }
+      ]
+    }
+
+    const result = schema.validate(data)
+    expect(result.error).toBeUndefined()
+  })
+
   test('should fail if crn is missing', () => {
     const data = {
       people: [
@@ -542,5 +565,53 @@ describe('data schema ', () => {
     const result = schema.validate(data)
     expect(result.error).toBeDefined()
     expect(result.error.message).toBe('"people[0].organisations[0].extraProperty" is not allowed')
+  })
+
+  test('should fail if roles is not an array', () => {
+    const data = {
+      people: [
+        {
+          crn: 1234567890,
+          firstName: 'John',
+          lastName: 'Doe',
+          organisations: [
+            {
+              organisationId: '1234567',
+              sbi: 123456789,
+              name: 'Farms Inc.',
+              roles: 'Notifier'
+            }
+          ]
+        }
+      ]
+    }
+
+    const result = schema.validate(data)
+    expect(result.error).toBeDefined()
+    expect(result.error.message).toBe('"people[0].organisations[0].roles" must be an array')
+  })
+
+  test('should fail if roles is not an array of strings', () => {
+    const data = {
+      people: [
+        {
+          crn: 1234567890,
+          firstName: 'John',
+          lastName: 'Doe',
+          organisations: [
+            {
+              organisationId: '1234567',
+              sbi: 123456789,
+              name: 'Farms Inc.',
+              roles: [123]
+            }
+          ]
+        }
+      ]
+    }
+
+    const result = schema.validate(data)
+    expect(result.error).toBeDefined()
+    expect(result.error.message).toBe('"people[0].organisations[0].roles[0]" must be a string')
   })
 })
