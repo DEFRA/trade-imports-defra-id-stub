@@ -7,7 +7,8 @@ export const schema = Joi.object({
     organisations: Joi.array().items(Joi.object({
       organisationId: Joi.string().required(),
       sbi: Joi.number().required(),
-      name: Joi.string().required()
+      name: Joi.string().required(),
+      roles: Joi.array().items(Joi.string())
     })).required()
   })).required()
 })
