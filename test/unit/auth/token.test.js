@@ -33,7 +33,7 @@ const organisationId = '1234567'
 const relationships = ['1234567:123456789:Farming Inc:1:External:0']
 const roles = ['1234567:Agent:3']
 const authRequest = {
-  clientId: '00000000-0000-0000-0000-000000000000',
+  client_id: '00000000-0000-0000-0000-000000000000',
   serviceId: '11111111-1111-1111-1111-111111111111',
   nonce: 'abcdefg',
   scope: 'openid profile email'
@@ -57,6 +57,14 @@ describe('createTokens', () => {
     expect(session.refreshToken).toEqual(expect.any(String))
     expect(session.scope).toBe(authRequest.scope)
     expect(session.createdAt).toBeLessThanOrEqual(Date.now())
+  })
+
+  test('should use client_id as audience and authorised party', () => {
+    const session = createTokens(person, organisationId, relationships, roles, authRequest)
+    const payload = Jwt.token.decode(session.accessToken).decoded.payload
+
+    expect(payload.aud).toBe(authRequest.client_id)
+    expect(payload.azp).toBe(authRequest.client_id)
   })
 
   test('should create a session record', () => {
@@ -98,7 +106,7 @@ describe('getTokens', () => {
       currentRelationshipId: organisationId,
       relationships,
       roles,
-      azp: authRequest.clientId,
+      azp: authRequest.client_id,
       serviceId: authRequest.serviceId
     }, {
       key: privateKey,
@@ -168,7 +176,8 @@ describe('getTokens', () => {
     expect(newPayload.currentRelationshipId).toBe(oldPayload.currentRelationshipId)
     expect(newPayload.relationships).toEqual(oldPayload.relationships)
     expect(newPayload.roles).toEqual(oldPayload.roles)
-    expect(newPayload.azp).toBe(oldPayload.azp)
+    expect(newPayload.azp).toBe(authRequest.client_id)
+    expect(newPayload.aud).toBe(authRequest.client_id)
     expect(newPayload.serviceId).toBe(oldPayload.serviceId)
   })
 

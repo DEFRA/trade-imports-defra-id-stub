@@ -596,6 +596,23 @@ describe('auth routes', () => {
       expect(yarSetSpy).toHaveBeenCalledWith(ROLES, ['42:Agent:3'])
     })
 
+    test('POST should start with empty relationships and roles when none are in the session', async () => {
+      const selectedOrg = { organisationId: 42, sbi: 111111111, name: 'Selected Org' }
+      relationships = null
+      roles = null
+
+      getSelectedOrganisation.mockResolvedValue(selectedOrg)
+      createTokens.mockReturnValue({ accessCode: 'xyz' })
+
+      await server.inject({
+        method: 'POST',
+        url: organisationsUrl,
+        payload: { sbi: 111111111 }
+      })
+
+      expect(createTokens).toHaveBeenCalledWith(person, 42, ['42:111111111:Selected Org:1:External:0'], ['42:Agent:3'], authRequest)
+    })
+
     test('POST should use the organisation roles when provided', async () => {
       const selectedOrg = {
         organisationId: 42,

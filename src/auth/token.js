@@ -68,7 +68,7 @@ function refreshAccessToken (accessToken) {
     serviceId
   } = Jwt.token.decode(accessToken).decoded.payload
 
-  return createAccessToken(createTokenContent(sessionId, { crn, firstName, lastName }, organisationId, relationships, roles, { clientId, serviceId }))
+  return createAccessToken(createTokenContent(sessionId, { crn, firstName, lastName }, organisationId, relationships, roles, { client_id: clientId, serviceId }))
 }
 
 function createAccessCode () {
@@ -77,12 +77,12 @@ function createAccessCode () {
 
 function createTokenContent (sessionId, person, organisationId, relationships, roles, authRequest) {
   const { crn, firstName, lastName } = person
-  const { clientId, serviceId, nonce } = authRequest
+  const { client_id: clientId, serviceId, nonce } = authRequest
 
   const { issuer } = getWellKnown()
 
   return {
-    aud: crypto.randomUUID(),
+    aud: clientId,
     iss: issuer,
     exp: Math.floor(Date.now() / 1000) + TOKEN_DURATION_SECONDS,
     nbf: Math.floor(Date.now() / 1000) - TOKEN_NOT_BEFORE_SECONDS,
