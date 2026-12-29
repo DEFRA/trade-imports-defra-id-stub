@@ -3,6 +3,7 @@ import { S3Client, CreateBucketCommand, PutObjectCommand, DeleteObjectCommand, L
 import { GenericContainer, Wait } from 'testcontainers'
 import { getLatestS3Data, getS3Datasets, downloadS3File, uploadS3File, deleteS3File } from '../../../src/data/s3.js'
 import { config } from '../../../src/config/config.js'
+import { containerImage } from '../../test-helpers/containers/container-image.js'
 
 const { s3Bucket, region, accessKeyId, secretAccessKey } = config.get('aws')
 
@@ -38,11 +39,7 @@ let floci
 
 describe('s3 data functions (local integration)', () => {
   beforeAll(async () => {
-    // Self-contained Floci on a random mapped port — no external stack.
-    // Inject the dynamic endpoint into config so the production s3 client
-    // (built lazily) targets this container. Raw GenericContainer (rather than
-    // @floci/testcontainers) so we run on the repo's mature testcontainers.
-    floci = await new GenericContainer('floci/floci:latest')
+    floci = await new GenericContainer(containerImage('floci'))
       .withExposedPorts(4566)
       .withWaitStrategy(Wait.forHttp('/_floci/health', 4566).forStatusCode(200))
       .start()
@@ -102,9 +99,6 @@ describe('s3 data functions (local integration)', () => {
   }
 
   describe('getLatestS3Data', () => {
-    test('should return null when S3 is not enabled', async () => {
-    })
-
     test('should return null when no files exist for client', async () => {
       const result = await getLatestS3Data('nonexistent-client')
       expect(result).toBeNull()
