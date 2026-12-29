@@ -1,10 +1,9 @@
-import { beforeAll, beforeEach, afterAll, afterEach, describe, test, expect, vi } from 'vitest'
+import { beforeAll, beforeEach, afterAll, describe, test, expect } from 'vitest'
 import { S3Client, CreateBucketCommand, PutObjectCommand, DeleteObjectCommand, ListObjectsV2Command, DeleteBucketCommand } from '@aws-sdk/client-s3'
 import { GenericContainer, Wait } from 'testcontainers'
 import { getLatestS3Data, getS3Datasets, downloadS3File, uploadS3File, deleteS3File } from '../../../src/data/s3.js'
 import { config } from '../../../src/config/config.js'
-import { createLogger } from '../../../src/common/helpers/logging/logger.js'
-import { logDestination } from '../../../src/common/helpers/logging/logger-options.js'
+import { loggedLine, recordLogLines } from '../../test-helpers/log-lines.js'
 import { containerImage } from '../../test-helpers/containers/container-image.js'
 
 const { s3Bucket, region, accessKeyId, secretAccessKey } = config.get('aws')
@@ -355,29 +354,7 @@ describe('s3 data functions (local integration)', () => {
   })
 
   describe('log lines', () => {
-    const logger = createLogger()
-    const lines = []
-    let levelBefore
-
-    beforeEach(() => {
-      lines.length = 0
-      levelBefore = logger.level
-      logger.level = 'info'
-      vi.spyOn(logDestination, 'write').mockImplementation((text) => {
-        lines.push(JSON.parse(text))
-      })
-    })
-
-    afterEach(() => {
-      vi.restoreAllMocks()
-      logger.level = levelBefore
-    })
-
-    const loggedLine = ({ level, message, fields }) => expect.objectContaining({
-      'log.level': level,
-      message,
-      ...fields
-    })
+    const lines = recordLogLines()
 
     test('should log a failed download with the error as error and the client and file in tenant.message', async () => {
       await downloadS3File('nonexistent-client', 'nonexistent.json')
