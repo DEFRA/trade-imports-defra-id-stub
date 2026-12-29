@@ -1,30 +1,34 @@
 import { ecsFormat } from '@elastic/ecs-pino-format'
 import { getTraceId } from '@defra/hapi-tracing'
+import { pino } from 'pino'
 import { config } from '../../../config/config.js'
 
 const logConfig = config.get('log')
-const serviceName = config.get('serviceName')
-const serviceVersion = config.get('serviceVersion')
 
-const formatters = {
+const outputForFormat = {
   ecs: {
-    ...ecsFormat({
-      serviceVersion,
-      serviceName
-    })
+    options: () => ecsFormat({
+      serviceVersion: config.get('serviceVersion'),
+      serviceName: config.get('serviceName')
+    }),
+    destination: () => pino.destination(1)
   },
-  'pino-pretty': { transport: { target: 'pino-pretty' } }
+  'pino-pretty': {
+    options: () => ({}),
+    destination: () => pino.transport({ target: 'pino-pretty' })
+  }
 }
+
+const logOutput = outputForFormat[logConfig.format]
 
 export const loggerOptions = {
   enabled: logConfig.enabled,
-  ignorePaths: ['/health'],
   redact: {
     paths: logConfig.redact,
     remove: true
   },
   level: logConfig.level,
-  ...formatters[logConfig.format],
+  ...logOutput.options(),
   nesting: true,
   mixin () {
     const mixinValues = {}
@@ -35,3 +39,5 @@ export const loggerOptions = {
     return mixinValues
   }
 }
+
+export const logDestination = logOutput.destination()

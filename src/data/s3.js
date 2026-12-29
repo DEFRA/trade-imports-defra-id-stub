@@ -1,19 +1,12 @@
 import { S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { config } from '../config/config.js'
+import { tenantFields } from '../common/helpers/logging/log-fields.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
 import { proxyAgents } from '../common/helpers/proxy/setup-proxy.js'
 import { schema } from './schema.js'
 
 const { s3Bucket } = config.get('aws')
 const logger = createLogger()
-
-const tenantFields = (values) => ({
-  tenant: {
-    message: Object.entries(values)
-      .map(([name, value]) => `${name} ${value}`)
-      .join(', ')
-  }
-})
 
 let s3Client
 

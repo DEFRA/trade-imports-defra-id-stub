@@ -1,7 +1,10 @@
 import hapiPino from 'hapi-pino'
-import { loggerOptions } from './logger-options.js'
+import { createLogger } from './logger.js'
 
 export const requestLogger = {
   plugin: hapiPino,
-  options: loggerOptions
+  options: {
+    instance: createLogger(),
+    ignorePaths: ['/health']
+  }
 }

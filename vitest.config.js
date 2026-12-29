@@ -1,11 +1,5 @@
 import { defineConfig, configDefaults } from 'vitest/config'
 
-// The env block mirrors what the deleted compose.test.yml used to provide, so
-// a bare `npm test` runs the full suite. The S3 local integration tests spin up
-// their own Floci via Testcontainers on a dynamic port (Docker required),
-// so they run under `npm test` with no external stack — AWS_ENDPOINT_URL below
-// is just a load-time default; the test overrides it at runtime via config.set.
-
 export default defineConfig({
   test: {
     globals: true,
@@ -14,6 +8,7 @@ export default defineConfig({
     clearMocks: true,
     env: {
       KEYS_DIRECTORY: './.test-keys',
+      LOG_FORMAT: 'ecs',
       ENTRA_ENABLED: 'true',
       ENTRA_WELL_KNOWN_URL: 'https://login.microsoftonline.com/test-tenant-id/v2.0/.well-known/openid-configuration',
       ENTRA_CLIENT_ID: 'test-client-id',
