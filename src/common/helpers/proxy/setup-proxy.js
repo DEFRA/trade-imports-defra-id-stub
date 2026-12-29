@@ -1,26 +1,37 @@
-import { ProxyAgent, setGlobalDispatcher } from 'undici'
-import { bootstrap } from 'global-agent'
+import { Agent as HttpAgent } from 'node:http'
+import { Agent as HttpsAgent } from 'node:https'
+import Wreck from '@hapi/wreck'
 import { createLogger } from '../logging/logger.js'
 import { config } from '../../../config/config.js'
 
-const logger = createLogger()
+/**
+ * The Node agents that send HTTP and HTTPS calls through the proxy HTTP_PROXY
+ * names, or none when it is not set.
+ *
+ * @returns {{ httpAgent: HttpAgent, httpsAgent: HttpsAgent } | undefined} the agents
+ */
+export function proxyAgents () {
+  const proxyUrl = config.get('httpProxy')
+  if (!proxyUrl) {
+    return undefined
+  }
+  const proxyEnv = { HTTP_PROXY: proxyUrl, HTTPS_PROXY: proxyUrl }
+  return {
+    httpAgent: new HttpAgent({ proxyEnv }),
+    httpsAgent: new HttpsAgent({ proxyEnv })
+  }
+}
 
 /**
- * If HTTP_PROXY is set setupProxy() will enable it globally
- * for a number of http clients.
- * Node Fetch will still need to pass a ProxyAgent in on each call.
+ * When HTTP_PROXY is set, sends every Wreck call in the process, Bell's
+ * included, through that proxy.
  */
 export function setupProxy () {
-  const proxyUrl = config.get('httpProxy')
+  const agents = proxyAgents()
 
-  if (proxyUrl) {
-    logger.info('setting up global proxies')
-
-    // Undici proxy
-    setGlobalDispatcher(new ProxyAgent(proxyUrl))
-
-    // global-agent (axios/request/and others)
-    bootstrap()
-    globalThis.GLOBAL_AGENT.HTTP_PROXY = proxyUrl
+  if (agents) {
+    createLogger().info('Outbound calls use the HTTP proxy')
+    Wreck.agents.http = agents.httpAgent
+    Wreck.agents.https = agents.httpsAgent
   }
 }

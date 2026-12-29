@@ -321,6 +321,20 @@ A fault applies to each request on its paths with probability `rate` (0 to 1). `
 
 Behind a load balancer a fault reaches only the instance that answered the `PUT`, so run one instance when you inject faults. It is the same contract `trade-imports-stub` serves for `trade-token` and `mdm`.
 
+## Outbound proxy
+
+On CDP every outbound call goes through the proxy `HTTP_PROXY` names. When it
+is set, `setupProxy` gives Wreck, and so Bell, Node `http` and `https` agents
+built with that proxy, and the S3 client is built with the same agents. Only
+`HTTP_PROXY` is read: `http_proxy`, `HTTPS_PROXY` and `NO_PROXY` change
+nothing. An `http://` target is sent to the proxy as an absolute-form request,
+and an `https://` target as a `CONNECT host:port` tunnel. The stub makes no
+`fetch` calls, so it sets no fetch dispatcher.
+
+`test/integration/common/helpers/proxy/setup-proxy.test.js` sends a real Wreck
+call and a real S3 call through a local recording proxy, over HTTP and HTTPS,
+and checks the proxy saw each one.
+
 ## Testing
 
 A single `npm test` runs the whole suite — unit and integration together.
