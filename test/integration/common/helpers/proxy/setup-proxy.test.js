@@ -67,7 +67,10 @@ describe('outbound calls through a real proxy', () => {
     ])
   })
 
-  test('sends neither call to a proxy when none is configured', async () => {
+  test('sends neither call to a proxy when HTTP_PROXY is not set, whatever the other proxy variables say', async () => {
+    vi.stubEnv('http_proxy', proxyUrl)
+    vi.stubEnv('HTTPS_PROXY', proxyUrl)
+    vi.stubEnv('https_proxy', proxyUrl)
     const { downloadS3File } = await loadWithProxy('')
 
     await Wreck.get(`http://${targetAddress}/wrecked`)
