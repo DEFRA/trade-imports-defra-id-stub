@@ -14,7 +14,7 @@ const policyPattern = new RegExp([
   "img-src 'self'",
   "manifest-src 'self'",
   `script-src 'self' 'sha256-GUQ5ad8JK5KmEWmROf3LZd9ge94daqNvd8xy9YS1iDw=' ${nonceSource}`,
-  `style-src 'self' ${nonceSource}`,
+  "style-src 'self'",
   "worker-src 'self'$"
 ].join(';'))
 
@@ -30,21 +30,19 @@ describe('content security policy', () => {
     await server.stop()
   })
 
-  test('sets the policy on a page, with fresh script and style nonces, and the page script carries the script nonce', async () => {
+  test('sets the policy on a page, with a fresh script nonce on each request, and the page script carries it', async () => {
     const first = await server.inject({ url: '/' })
     const second = await server.inject({ url: '/' })
 
-    const [, scriptNonce, styleNonce] = first.headers['content-security-policy'].match(policyPattern)
+    const [, scriptNonce] = first.headers['content-security-policy'].match(policyPattern)
     const [, secondScriptNonce] = second.headers['content-security-policy'].match(policyPattern)
     const pageScriptNonce = first.payload.match(/<script type="module" nonce="([^"]*)"/)[1]
 
     expect({
       pageScriptNonce,
-      noncesDiffer: scriptNonce !== styleNonce,
       noncesChangePerRequest: scriptNonce !== secondScriptNonce
     }).toEqual({
       pageScriptNonce: scriptNonce,
-      noncesDiffer: true,
       noncesChangePerRequest: true
     })
   })

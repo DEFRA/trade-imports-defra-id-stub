@@ -15,6 +15,15 @@ vi.mock('../../../src/data/s3.js', () => ({
   deleteS3File: vi.fn()
 }))
 
+vi.mock('../../../src/common/helpers/logging/logger.js', () => ({
+  createLogger: () => ({
+    error: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn()
+  })
+}))
+
 const mockDatasets = [
   {
     clientId: 'test-client-1',

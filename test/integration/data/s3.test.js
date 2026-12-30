@@ -3,7 +3,6 @@ import { S3Client, CreateBucketCommand, PutObjectCommand, DeleteObjectCommand, L
 import { GenericContainer, Wait } from 'testcontainers'
 import { getLatestS3Data, getS3Datasets, downloadS3File, uploadS3File, deleteS3File } from '../../../src/data/s3.js'
 import { config } from '../../../src/config/config.js'
-import { loggedLine, recordLogLines } from '../../test-helpers/log-lines.js'
 import { containerImage } from '../../test-helpers/containers/container-image.js'
 
 const { s3Bucket, region, accessKeyId, secretAccessKey } = config.get('aws')
@@ -350,48 +349,6 @@ describe('s3 data functions (local integration)', () => {
       const datasets = await getS3Datasets()
       const match = datasets.find(ds => ds.clientId === clientId)
       expect(match).toBeUndefined()
-    })
-  })
-
-  describe('log lines', () => {
-    const lines = recordLogLines()
-
-    test('should log a failed download with the error as error and the client and file in tenant.message', async () => {
-      await downloadS3File('nonexistent-client', 'nonexistent.json')
-
-      expect(lines).toEqual([
-        loggedLine({
-          level: 'error',
-          message: 'Error downloading S3 file',
-          fields: {
-            error: expect.objectContaining({ type: 'NoSuchKey', message: expect.any(String) }),
-            tenant: { message: 'clientId nonexistent-client, filename nonexistent.json' }
-          }
-        })
-      ])
-    })
-
-    test('should log the file it loads, then the schema error with the client in tenant.message', async () => {
-      const clientId = 'test-client-log-schema'
-      await uploadTestFile(`${clientId}/invalid-schema.json`, invalidPeopleData)
-
-      await getLatestS3Data(clientId)
-
-      expect(lines).toEqual([
-        loggedLine({
-          level: 'info',
-          message: 'Loading most recent S3 data file',
-          fields: { tenant: { message: `clientId ${clientId}, key ${clientId}/invalid-schema.json` } }
-        }),
-        loggedLine({
-          level: 'error',
-          message: 'Invalid S3 data file',
-          fields: {
-            error: expect.objectContaining({ message: expect.stringContaining('must be a number') }),
-            tenant: { message: `clientId ${clientId}` }
-          }
-        })
-      ])
     })
   })
 })

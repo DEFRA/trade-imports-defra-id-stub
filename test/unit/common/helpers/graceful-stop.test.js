@@ -2,7 +2,6 @@ import hapi from '@hapi/hapi'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { stopOnShutdownSignals } from '../../../../src/common/helpers/graceful-stop.js'
-import { loggedLine, recordLogLines } from '../../../test-helpers/log-lines.js'
 
 const startServerWithSlowRoute = async (releaseSlowRequest) => {
   const server = hapi.server({ host: '127.0.0.1', port: 0 })
@@ -101,9 +100,11 @@ describe('stopOnShutdownSignals with a signal repeated while stopping', () => {
 })
 
 describe('stopOnShutdownSignals when stopping fails', () => {
-  const lines = recordLogLines()
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
 
-  test('logs the error and exits with 1', async () => {
+  test('exits with 1', async () => {
     const server = await startServerWithSlowRoute(Promise.resolve())
     server.ext('onPreStop', () => {
       throw new Error('stop failed')
@@ -112,16 +113,7 @@ describe('stopOnShutdownSignals when stopping fails', () => {
 
     process.emit('SIGTERM')
 
-    expect({ exitCode: await exited, lines }).toEqual({
-      exitCode: 1,
-      lines: [
-        loggedLine({
-          level: 'error',
-          message: 'Error during server shutdown',
-          fields: { error: expect.objectContaining({ type: 'Error', message: 'stop failed' }) }
-        })
-      ]
-    })
+    expect(await exited).toBe(1)
   })
 })
 

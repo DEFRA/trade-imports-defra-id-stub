@@ -323,17 +323,16 @@ Behind a load balancer a fault reaches only the instance that answered the `PUT`
 
 ## Outbound proxy
 
-On CDP every outbound call goes through the proxy `HTTP_PROXY` names. When it
-is set, `setupProxy` gives Wreck, and so Bell, Node `http` and `https` agents
-built with that proxy, and the S3 client is built with the same agents. Only
-`HTTP_PROXY` is read: `http_proxy`, `HTTPS_PROXY` and `NO_PROXY` change
-nothing. An `http://` target is sent to the proxy as an absolute-form request,
-and an `https://` target as a `CONNECT host:port` tunnel. The stub makes no
-`fetch` calls, so it sets no fetch dispatcher.
+When `HTTP_PROXY` is set, `setupProxy` gives Wreck, and so Bell, Node `http`
+and `https` agents built with that proxy. Only `HTTP_PROXY` is read:
+`http_proxy`, `HTTPS_PROXY` and `NO_PROXY` change nothing. An `http://` target
+is sent to the proxy as an absolute-form request, and an `https://` target as a
+`CONNECT host:port` tunnel. The S3 client does not use the proxy. The stub
+makes no `fetch` calls, so it sets no fetch dispatcher.
 
-`test/integration/common/helpers/proxy/setup-proxy.test.js` sends a real Wreck
-call and a real S3 call through a local recording proxy, over HTTP and HTTPS,
-and checks the proxy saw each one.
+`test/integration/common/helpers/proxy/setup-proxy.test.js` sends real Wreck
+calls through a local recording proxy, over HTTP and HTTPS, and checks the
+proxy saw each one.
 
 ## Testing
 

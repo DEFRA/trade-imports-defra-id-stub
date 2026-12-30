@@ -1,7 +1,7 @@
 import { pino } from 'pino'
-import { logDestination, loggerOptions } from './logger-options.js'
+import { loggerOptions } from './logger-options.js'
 
-const logger = pino(loggerOptions, logDestination)
+const logger = pino(loggerOptions)
 
 function createLogger () {
   return logger

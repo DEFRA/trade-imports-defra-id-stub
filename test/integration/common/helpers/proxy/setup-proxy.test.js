@@ -3,9 +3,7 @@ import Wreck from '@hapi/wreck'
 import { listenAsRecordingProxy } from '../../../../test-helpers/recording-proxy.js'
 import { answerWithUrl, closeServer, listenOnFreePort } from '../../../../test-helpers/local-servers.js'
 
-const bucket = 'trade-imports-defra-id-stub-data'
-
-describe('outbound calls through a real proxy', () => {
+describe('Wreck calls through a real proxy', () => {
   const originalWreckAgents = { ...Wreck.agents }
   let proxy
   let proxyUrl
@@ -13,13 +11,11 @@ describe('outbound calls through a real proxy', () => {
   let target
   let targetAddress
 
-  const loadWithProxy = async (httpProxy, awsEndpoint = `http://${targetAddress}`) => {
+  const setupProxyWith = async (httpProxy) => {
     vi.stubEnv('HTTP_PROXY', httpProxy)
-    vi.stubEnv('AWS_ENDPOINT_URL', awsEndpoint)
     vi.resetModules()
     const { setupProxy } = await import('../../../../../src/common/helpers/proxy/setup-proxy.js')
     setupProxy()
-    return import('../../../../../src/data/s3.js')
   }
 
   beforeAll(async () => {
@@ -39,42 +35,32 @@ describe('outbound calls through a real proxy', () => {
     await closeServer(proxy)
   })
 
-  test('sends a Wreck call and an S3 call to the proxy and returns what the target answered', async () => {
-    const { downloadS3File } = await loadWithProxy(proxyUrl)
+  test('sends a Wreck call to the proxy and returns what the target answered', async () => {
+    await setupProxyWith(proxyUrl)
 
-    const { payload: wrecked } = await Wreck.get(`http://${targetAddress}/wrecked`, { json: true })
-    const downloaded = await downloadS3File('client', 'people.json')
+    const { payload } = await Wreck.get(`http://${targetAddress}/wrecked`, { json: true })
 
-    expect({ wrecked, downloaded: JSON.parse(downloaded), requestLines }).toEqual({
-      wrecked: { url: '/wrecked' },
-      downloaded: { url: `/${bucket}/client/people.json?x-id=GetObject` },
-      requestLines: [
-        `GET http://${targetAddress}/wrecked`,
-        `GET http://${targetAddress}/${bucket}/client/people.json?x-id=GetObject`
-      ]
+    expect({ payload, requestLines }).toEqual({
+      payload: { url: '/wrecked' },
+      requestLines: [`GET http://${targetAddress}/wrecked`]
     })
   })
 
-  test('sends an HTTPS Wreck call and an HTTPS S3 call to the proxy as tunnels to the host', async () => {
-    const { downloadS3File } = await loadWithProxy(proxyUrl, `https://${targetAddress}`)
+  test('sends an HTTPS Wreck call to the proxy as a tunnel to the host', async () => {
+    await setupProxyWith(proxyUrl)
 
     await expect(Wreck.get(`https://${targetAddress}/wrecked`)).rejects.toThrow()
-    await downloadS3File('client', 'people.json')
 
-    expect(requestLines).toEqual([
-      `CONNECT ${targetAddress}`,
-      `CONNECT ${targetAddress}`
-    ])
+    expect(requestLines).toEqual([`CONNECT ${targetAddress}`])
   })
 
-  test('sends neither call to a proxy when HTTP_PROXY is not set, whatever the other proxy variables say', async () => {
+  test('sends no call to a proxy when HTTP_PROXY is not set, whatever the other proxy variables say', async () => {
     vi.stubEnv('http_proxy', proxyUrl)
     vi.stubEnv('HTTPS_PROXY', proxyUrl)
     vi.stubEnv('https_proxy', proxyUrl)
-    const { downloadS3File } = await loadWithProxy('')
+    await setupProxyWith('')
 
     await Wreck.get(`http://${targetAddress}/wrecked`)
-    await downloadS3File('client', 'people.json')
 
     expect(requestLines).toEqual([])
   })

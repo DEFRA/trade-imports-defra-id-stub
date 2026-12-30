@@ -1,8 +1,6 @@
 import { S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { config } from '../config/config.js'
-import { tenantFields } from '../common/helpers/logging/log-fields.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
-import { proxyAgents } from '../common/helpers/proxy/setup-proxy.js'
 import { schema } from './schema.js'
 
 const { s3Bucket } = config.get('aws')
@@ -13,11 +11,9 @@ let s3Client
 function getClient () {
   if (s3Client === undefined) {
     const { s3Enabled, region, endpoint, accessKeyId, secretAccessKey } = config.get('aws')
-    const requestHandler = proxyAgents()
     s3Client = s3Enabled
       ? new S3Client({
         region,
-        ...(requestHandler && { requestHandler }),
         ...(endpoint && {
           endpoint,
           forcePathStyle: true,
@@ -55,7 +51,7 @@ function validatePeopleData (raw, clientId) {
   const { error } = schema.validate(raw, { abortEarly: false })
 
   if (error) {
-    logger.error({ err: error, ...tenantFields({ clientId }) }, 'Invalid S3 data file')
+    logger.error(`Invalid S3 data file for client ${clientId}: ${error.message}`)
     return null
   }
 
@@ -74,19 +70,19 @@ export async function getLatestS3Data (clientId) {
   try {
     const listResponse = await listObjects({ prefix: `${clientId}/` })
     if (!listResponse.Contents || listResponse.Contents.length === 0) {
-      logger.info(tenantFields({ clientId }), 'No JSON files found in S3 bucket for client')
+      logger.info(`No JSON files found in S3 bucket for client: ${clientId}`)
       return null
     }
 
     const jsonFiles = filterAndSortJsonFiles(listResponse.Contents)
 
     if (jsonFiles.length === 0) {
-      logger.info(tenantFields({ clientId }), 'No JSON files found in S3 bucket for client')
+      logger.info(`No JSON files found in S3 bucket for client: ${clientId}`)
       return null
     }
 
     const mostRecentFile = jsonFiles[0]
-    logger.info(tenantFields({ clientId, key: mostRecentFile.Key }), 'Loading most recent S3 data file')
+    logger.info(`Loading most recent S3 data file for client ${clientId}: ${mostRecentFile.Key}`)
     const raw = await fetchJsonObject(mostRecentFile.Key)
     const people = validatePeopleData(raw, clientId)
 
@@ -94,10 +90,10 @@ export async function getLatestS3Data (clientId) {
       return null
     }
 
-    logger.info(tenantFields({ clientId }), 'Loaded and validated S3 data')
+    logger.info(`Successfully loaded and validated S3 data for client: ${clientId}`)
     return people
   } catch (error) {
-    logger.error({ err: error, ...tenantFields({ clientId }) }, 'Error loading S3 data')
+    logger.error(`Error loading S3 data for client ${clientId}: ${error.message}`)
     return null
   }
 }
@@ -134,10 +130,10 @@ export async function getS3Datasets () {
         })
       }
     }
-    logger.info(tenantFields({ datasetCount: datasets.length }), 'Found datasets in S3')
+    logger.info(`Found ${datasets.length} datasets in S3`)
     return datasets
   } catch (error) {
-    logger.error({ err: error }, 'Error listing S3 datasets')
+    logger.error(`Error listing S3 datasets: ${error.message}`)
     return []
   }
 }
@@ -153,7 +149,7 @@ export async function downloadS3File (clientId, filename) {
     const getResponse = await getClient().send(getCommand)
     return getResponse.Body.transformToString()
   } catch (error) {
-    logger.error({ err: error, ...tenantFields({ clientId, filename }) }, 'Error downloading S3 file')
+    logger.error(`Error downloading S3 file ${filename} for client ${clientId}: ${error.message}`)
     return null
   }
 }
@@ -193,10 +189,10 @@ export async function uploadS3File (clientId, filename, content) {
       ContentType: 'application/json'
     })
     await getClient().send(putCommand)
-    logger.info(tenantFields({ clientId, filename }), 'Uploaded S3 file')
+    logger.info(`Successfully uploaded S3 file ${filename} for client ${clientId}`)
     return { success: true, key }
   } catch (error) {
-    logger.error({ err: error, ...tenantFields({ clientId, filename }) }, 'Error uploading S3 file')
+    logger.error(`Error uploading S3 file ${filename} for client ${clientId}: ${error.message}`)
     throw error
   }
 }
@@ -213,10 +209,10 @@ export async function deleteS3File (clientId, filename) {
       Key: key
     })
     await getClient().send(deleteCommand)
-    logger.info(tenantFields({ clientId, filename }), 'Deleted S3 file')
+    logger.info(`Successfully deleted S3 file ${filename} for client ${clientId}`)
     return { success: true }
   } catch (error) {
-    logger.error({ err: error, ...tenantFields({ clientId, filename }) }, 'Error deleting S3 file')
+    logger.error(`Error deleting S3 file ${filename} for client ${clientId}: ${error.message}`)
     throw error
   }
 }
