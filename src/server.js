@@ -1,7 +1,6 @@
 import path from 'node:path'
 import Hapi from '@hapi/hapi'
 import Joi from 'joi'
-import Scooter from '@hapi/scooter'
 import Bell from '@hapi/bell'
 import Cookie from '@hapi/cookie'
 import { Engine as CatboxRedis } from '@hapi/catbox-redis'
@@ -12,7 +11,7 @@ import { latency } from './plugins/latency.js'
 import { router } from './plugins/router.js'
 import { session } from './plugins/session.js'
 import { config } from './config/config.js'
-import { pulse } from './common/helpers/pulse.js'
+import { stopOnShutdownSignals } from './common/helpers/graceful-stop.js'
 import { catchAll } from './common/helpers/errors.js'
 import { nunjucksConfig } from './config/nunjucks/nunjucks.js'
 import { setupProxy } from './common/helpers/proxy/setup-proxy.js'
@@ -82,13 +81,12 @@ export async function createServer () {
   server.validator(Joi)
 
   const plugins = [
-    Scooter,
     requestLogger,
     requestTracing,
     latency,
     faults,
     secureContext,
-    pulse,
+    stopOnShutdownSignals,
     nunjucksConfig,
     contentSecurityPolicy,
     headers,
@@ -96,9 +94,8 @@ export async function createServer () {
     session
   ]
 
-  // Only register Bell, Cookie and Entra plugin if Entra is enabled
   if (entraEnabled) {
-    plugins.splice(1, 0, Bell, Cookie, entra)
+    plugins.unshift(Bell, Cookie, entra)
   }
 
   await server.register(plugins)
